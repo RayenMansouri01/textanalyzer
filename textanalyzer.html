@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TextAnalyzer</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #050810;
+    --surface: #0d1117;
+    --surface2: #161b27;
+    --border: rgba(255,255,255,0.06);
+    --accent: #a78bfa;
+    --accent2: #7c3aed;
+    --accent3: #60a5fa;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --green: #34d399;
+    --yellow: #fbbf24;
+    --red: #f87171;
+    --pink: #f472b6;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Syne', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  .bg-grid {
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(rgba(167,139,250,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(167,139,250,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    z-index: 0; pointer-events: none;
+  }
+  .bg-glow {
+    position: fixed; border-radius: 50%;
+    filter: blur(120px); pointer-events: none; z-index: 0;
+  }
+  .bg-glow-1 {
+    width: 700px; height: 700px;
+    background: radial-gradient(circle, rgba(124,58,237,0.07) 0%, transparent 70%);
+    top: -250px; right: -150px;
+    animation: floatGlow 9s ease-in-out infinite;
+  }
+  .bg-glow-2 {
+    width: 500px; height: 500px;
+    background: radial-gradient(circle, rgba(96,165,250,0.06) 0%, transparent 70%);
+    bottom: -150px; left: -100px;
+    animation: floatGlow 12s ease-in-out infinite reverse;
+  }
+  @keyframes floatGlow {
+    0%,100% { transform: translate(0,0) scale(1); }
+    50% { transform: translate(20px,30px) scale(1.08); }
+  }
+
+  .container {
+    position: relative; z-index: 1;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 56px 24px 80px;
+  }
+
+  /* Header */
+  .header {
+    text-align: center;
+    margin-bottom: 52px;
+    animation: fadeSlideUp 0.8s ease both;
+  }
+  .logo-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: rgba(167,139,250,0.08);
+    border: 1px solid rgba(167,139,250,0.2);
+    padding: 6px 16px; border-radius: 100px;
+    font-size: 12px; font-family: 'JetBrains Mono', monospace;
+    color: var(--accent); letter-spacing: 0.1em;
+    text-transform: uppercase; margin-bottom: 24px;
+  }
+  .logo-badge::before {
+    content: ''; width: 6px; height: 6px;
+    background: var(--accent); border-radius: 50%;
+    animation: blink 2s infinite;
+  }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  h1 {
+    font-size: clamp(34px, 5.5vw, 62px);
+    font-weight: 800; letter-spacing: -0.03em; line-height: 1.05;
+    background: linear-gradient(135deg, #fff 30%, var(--accent) 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text; margin-bottom: 14px;
+  }
+  .subtitle {
+    font-size: 15px; color: var(--muted);
+    font-family: 'JetBrains Mono', monospace; font-weight: 300;
+  }
+
+  /* Layout */
+  .layout {
+    display: grid;
+    grid-template-columns: 1fr 380px;
+    gap: 20px;
+    align-items: start;
+  }
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    padding: 28px 32px;
+    animation: fadeSlideUp 0.8s ease both;
+  }
+  .card-label {
+    font-size: 11px; font-family: 'JetBrains Mono', monospace;
+    color: var(--muted); text-transform: uppercase;
+    letter-spacing: 0.12em; margin-bottom: 18px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .card-label::after {
+    content: ''; flex: 1; height: 1px; background: var(--border);
+  }
+
+  @keyframes fadeSlideUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Textarea */
+  .textarea-wrapper { position: relative; }
+  textarea {
+    width: 100%; min-height: 320px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px; line-height: 1.7;
+    resize: vertical; outline: none;
+    transition: border-color 0.2s;
+    caret-color: var(--accent);
+  }
+  textarea::placeholder { color: var(--muted); font-style: italic; }
+  textarea:focus { border-color: rgba(167,139,250,0.4); }
+
+  .textarea-footer {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-top: 12px;
+  }
+  .char-counter {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; color: var(--muted);
+  }
+  .char-counter span { color: var(--accent); font-weight: 600; }
+
+  .btn-row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 10px 20px; border-radius: 10px; border: none;
+    font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 600;
+    cursor: pointer; transition: all 0.2s; letter-spacing: 0.02em;
+  }
+  .btn-primary {
+    background: var(--accent); color: #050810;
+  }
+  .btn-primary:hover {
+    background: #c4b5fd;
+    box-shadow: 0 6px 24px rgba(167,139,250,0.3);
+    transform: translateY(-1px);
+  }
+  .btn-secondary {
+    background: var(--surface2); color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn-secondary:hover { border-color: rgba(255,255,255,0.15); }
+
+  /* Highlight overlay */
+  .highlight-wrapper {
+    position: relative;
+    border: 1px solid rgba(167,139,250,0.4);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+  .highlighted-text {
+    position: absolute; inset: 0;
+    padding: 20px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px; line-height: 1.7;
+    pointer-events: none;
+    white-space: pre-wrap; word-wrap: break-word;
+    color: transparent;
+    z-index: 2;
+  }
+  .highlight-word {
+    background: rgba(167,139,250,0.25);
+    border-radius: 3px;
+    color: transparent;
+  }
+  .highlight-sentence {
+    background: rgba(96,165,250,0.08);
+    border-radius: 2px;
+    color: transparent;
+  }
+
+  /* Stats grid */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .stat-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 18px 20px;
+    transition: border-color 0.2s;
+  }
+  .stat-card:hover { border-color: rgba(167,139,250,0.2); }
+  .stat-value {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 32px; font-weight: 700;
+    color: var(--accent); line-height: 1;
+    margin-bottom: 6px;
+    transition: all 0.3s;
+  }
+  .stat-name {
+    font-size: 11px; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 0.1em;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .stat-card.green .stat-value { color: var(--green); }
+  .stat-card.blue .stat-value { color: var(--accent3); }
+  .stat-card.yellow .stat-value { color: var(--yellow); }
+  .stat-card.pink .stat-value { color: var(--pink); }
+
+  /* Complexity */
+  .complexity-section { margin-bottom: 20px; }
+  .complexity-header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 12px;
+  }
+  .complexity-label {
+    font-size: 12px; font-family: 'JetBrains Mono', monospace;
+    color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em;
+  }
+  .complexity-badge {
+    font-size: 12px; font-family: 'JetBrains Mono', monospace;
+    font-weight: 700; padding: 3px 12px; border-radius: 6px;
+    transition: all 0.3s;
+  }
+  .complexity-dots {
+    display: flex; gap: 5px; margin-bottom: 8px;
+  }
+  .complexity-dot {
+    flex: 1; height: 5px; border-radius: 100px;
+    background: rgba(255,255,255,0.06);
+    transition: background 0.4s, transform 0.3s;
+  }
+  .complexity-dot.active { transform: scaleY(1.4); }
+  .complexity-desc {
+    font-size: 11px; color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+    line-height: 1.5;
+  }
+
+  /* Readability */
+  .readability-arc {
+    display: flex; flex-direction: column; align-items: center;
+    padding: 16px 0 10px;
+  }
+  .arc-container {
+    position: relative; width: 140px; height: 75px;
+    margin-bottom: 12px;
+  }
+  .arc-svg { width: 140px; height: 75px; }
+  .arc-bg { fill: none; stroke: rgba(255,255,255,0.06); stroke-width: 10; }
+  .arc-fill {
+    fill: none; stroke-width: 10;
+    stroke-linecap: round;
+    transition: stroke-dashoffset 0.8s cubic-bezier(0.34,1.56,0.64,1), stroke 0.4s;
+  }
+  .arc-text {
+    position: absolute; bottom: 0; left: 50%;
+    transform: translateX(-50%);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 22px; font-weight: 700; color: var(--accent);
+    transition: color 0.3s;
+  }
+  .arc-sublabel {
+    font-size: 11px; color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+    text-transform: uppercase; letter-spacing: 0.1em;
+  }
+
+  /* Word frequency */
+  .freq-list { display: flex; flex-direction: column; gap: 8px; }
+  .freq-item {
+    display: flex; align-items: center; gap: 10px;
+  }
+  .freq-rank {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; color: var(--muted);
+    width: 16px; text-align: right; flex-shrink: 0;
+  }
+  .freq-word {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px; font-weight: 600;
+    color: var(--text); min-width: 80px; flex-shrink: 0;
+  }
+  .freq-bar-track {
+    flex: 1; height: 4px;
+    background: rgba(255,255,255,0.06); border-radius: 100px; overflow: hidden;
+  }
+  .freq-bar {
+    height: 100%; border-radius: 100px;
+    background: linear-gradient(90deg, var(--accent2), var(--accent));
+    transition: width 0.6s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  .freq-count {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; color: var(--accent); font-weight: 600;
+    min-width: 24px; text-align: right; flex-shrink: 0;
+  }
+
+  /* Sentence length distribution */
+  .dist-bars {
+    display: flex; align-items: flex-end;
+    gap: 4px; height: 60px;
+    margin-top: 12px;
+  }
+  .dist-bar {
+    flex: 1; border-radius: 4px 4px 0 0;
+    background: rgba(167,139,250,0.2);
+    min-height: 4px;
+    transition: height 0.5s ease, background 0.3s;
+    cursor: default;
+    position: relative;
+  }
+  .dist-bar:hover { background: rgba(167,139,250,0.5); }
+  .dist-bar-label {
+    display: flex; justify-content: space-between;
+    margin-top: 6px;
+  }
+  .dist-bar-ltext {
+    font-size: 10px; color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* Tabs */
+  .tabs {
+    display: flex; gap: 4px; margin-bottom: 20px;
+    background: var(--bg); border-radius: 12px; padding: 4px;
+    border: 1px solid var(--border);
+  }
+  .tab {
+    flex: 1; padding: 8px;
+    border-radius: 8px; border: none;
+    background: none; color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; cursor: pointer;
+    transition: all 0.2s; text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .tab.active {
+    background: var(--surface2);
+    color: var(--accent);
+    border: 1px solid rgba(167,139,250,0.2);
+  }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* Extra stats row */
+  .extra-stats {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 10px; margin-top: 16px;
+  }
+  .extra-stat {
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 12px; padding: 12px 14px; text-align: center;
+  }
+  .extra-stat-val {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 18px; font-weight: 700;
+    color: var(--accent3); display: block;
+    line-height: 1; margin-bottom: 4px;
+  }
+  .extra-stat-lbl {
+    font-size: 10px; color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+    text-transform: uppercase; letter-spacing: 0.08em;
+  }
+
+  /* Sentiment */
+  .sentiment-bar {
+    height: 8px; border-radius: 100px; overflow: hidden;
+    background: linear-gradient(90deg, var(--red), var(--yellow), var(--green));
+    position: relative; margin: 14px 0 8px;
+  }
+  .sentiment-needle {
+    position: absolute; top: -4px;
+    width: 16px; height: 16px;
+    background: white; border-radius: 50%;
+    border: 2px solid var(--bg);
+    transform: translateX(-50%);
+    transition: left 0.6s cubic-bezier(0.34,1.56,0.64,1);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.5);
+  }
+  .sentiment-labels {
+    display: flex; justify-content: space-between;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; color: var(--muted);
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed; bottom: 28px; left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--surface2);
+    border: 1px solid rgba(167,139,250,0.3);
+    padding: 10px 22px; border-radius: 100px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px; color: var(--accent);
+    z-index: 100; transition: transform 0.4s cubic-bezier(0.34,1.56,0.64,1);
+    pointer-events: none;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* Highlight mode toggle */
+  .highlight-toggle {
+    display: flex; align-items: center; gap: 10px;
+    margin-top: 12px;
+  }
+  .hl-btn {
+    padding: 5px 14px;
+    border-radius: 8px; border: 1px solid var(--border);
+    background: var(--bg); color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; cursor: pointer;
+    transition: all 0.2s;
+  }
+  .hl-btn.active {
+    border-color: rgba(167,139,250,0.4);
+    color: var(--accent); background: rgba(167,139,250,0.06);
+  }
+
+  .right-panel { display: flex; flex-direction: column; gap: 16px; }
+  .card:nth-child(2) { animation-delay: 0.08s; }
+  .card:nth-child(3) { animation-delay: 0.16s; }
+
+  /* Empty state */
+  .empty-state {
+    text-align: center; padding: 32px 20px;
+    color: var(--muted); font-family: 'JetBrains Mono', monospace;
+    font-size: 12px; line-height: 2;
+  }
+  .empty-state .icon { font-size: 32px; margin-bottom: 10px; display: block; opacity: 0.3; }
+
+  /* Animate numbers */
+  @keyframes countUp {
+    from { transform: translateY(6px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+  .stat-value.updated { animation: countUp 0.3s ease both; }
+</style>
+</head>
+<body>
+
+<div class="bg-grid"></div>
+<div class="bg-glow bg-glow-1"></div>
+<div class="bg-glow bg-glow-2"></div>
+
+<div class="container">
+
+  <div class="header">
+    <div class="logo-badge">📊 TextAnalyzer</div>
+    <h1>Analyse de texte<br>avancée.</h1>
+    <p class="subtitle">// linguistique · statistiques · complexité</p>
+  </div>
+
+  <div class="layout">
+
+    <!-- Left: textarea -->
+    <div>
+      <div class="card" style="animation-delay:0s;">
+        <div class="card-label">Zone de saisie</div>
+        <div class="textarea-wrapper">
+          <textarea id="textInput" placeholder="Collez ou saisissez votre texte ici pour commencer l'analyse linguistique..." oninput="analyze()"></textarea>
+        </div>
+        <div class="textarea-footer">
+          <div class="char-counter">
+            <span id="charCount">0</span> caractères · <span id="charNoSpace">0</span> sans espaces
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-secondary" onclick="loadSample()">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+              Exemple
+            </button>
+            <button class="btn btn-secondary" onclick="clearText()">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+              Effacer
+            </button>
+            <button class="btn btn-primary" onclick="analyze()">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              Analyser
+            </button>
+          </div>
+        </div>
+        <div class="highlight-toggle">
+          <span style="font-size:11px;color:var(--muted);font-family:'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:0.08em;">Surligner :</span>
+          <button class="hl-btn" id="hl-none" onclick="setHighlight('none')">Aucun</button>
+          <button class="hl-btn active" id="hl-freq" onclick="setHighlight('freq')">Mots fréquents</button>
+          <button class="hl-btn" id="hl-long" onclick="setHighlight('long')">Mots longs</button>
+        </div>
+      </div>
+
+      <!-- Stats grid -->
+      <div class="card" style="margin-top:16px; animation-delay:0.1s;">
+        <div class="card-label">Statistiques globales</div>
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-value" id="statWords">0</div>
+            <div class="stat-name">Mots</div>
+          </div>
+          <div class="stat-card green">
+            <div class="stat-value" id="statSentences">0</div>
+            <div class="stat-name">Phrases</div>
+          </div>
+          <div class="stat-card blue">
+            <div class="stat-value" id="statAvgSentLen">0</div>
+            <div class="stat-name">Mots/phrase moy.</div>
+          </div>
+          <div class="stat-card yellow">
+            <div class="stat-value" id="statAvgWordLen">0</div>
+            <div class="stat-name">Chars/mot moy.</div>
+          </div>
+        </div>
+        <div class="extra-stats">
+          <div class="extra-stat">
+            <span class="extra-stat-val" id="statParagraphs">0</span>
+            <span class="extra-stat-lbl">Paragraphes</span>
+          </div>
+          <div class="extra-stat">
+            <span class="extra-stat-val" id="statUniqueWords">0</span>
+            <span class="extra-stat-lbl">Mots uniques</span>
+          </div>
+          <div class="extra-stat">
+            <span class="extra-stat-val" id="statReadTime">0s</span>
+            <span class="extra-stat-lbl">Temps lecture</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right panel -->
+    <div class="right-panel">
+
+      <!-- Complexity -->
+      <div class="card" style="animation-delay:0.05s;">
+        <div class="card-label">Complexité & lisibilité</div>
+        <div class="complexity-section">
+          <div class="complexity-header">
+            <span class="complexity-label">Niveau de complexité</span>
+            <span class="complexity-badge" id="complexityBadge">—</span>
+          </div>
+          <div class="complexity-dots" id="complexityDots">
+            <div class="complexity-dot"></div>
+            <div class="complexity-dot"></div>
+            <div class="complexity-dot"></div>
+            <div class="complexity-dot"></div>
+            <div class="complexity-dot"></div>
+          </div>
+          <div class="complexity-desc" id="complexityDesc">Saisissez du texte pour obtenir une analyse de complexité.</div>
+        </div>
+
+        <!-- Readability arc -->
+        <div class="readability-arc">
+          <div class="arc-container">
+            <svg class="arc-svg" viewBox="0 0 140 75">
+              <path class="arc-bg" d="M 10 70 A 60 60 0 0 1 130 70" />
+              <path class="arc-fill" id="arcFill"
+                d="M 10 70 A 60 60 0 0 1 130 70"
+                stroke="var(--accent)"
+                stroke-dasharray="188.5"
+                stroke-dashoffset="188.5" />
+            </svg>
+            <div class="arc-text" id="arcScore">—</div>
+          </div>
+          <span class="arc-sublabel">Score de lisibilité (Flesch)</span>
+        </div>
+
+        <!-- Sentiment -->
+        <div style="margin-top:14px;">
+          <div style="font-size:11px;font-family:'JetBrains Mono',monospace;color:var(--muted);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:4px;">Tonalité estimée</div>
+          <div class="sentiment-bar">
+            <div class="sentiment-needle" id="sentimentNeedle" style="left:50%"></div>
+          </div>
+          <div class="sentiment-labels">
+            <span>Négatif</span><span>Neutre</span><span>Positif</span>
+          </div>
+          <div style="text-align:center;margin-top:8px;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--accent)" id="sentimentLabel">—</div>
+        </div>
+      </div>
+
+      <!-- Tabs: freq / dist -->
+      <div class="card" style="animation-delay:0.12s;">
+        <div class="tabs">
+          <button class="tab active" onclick="switchTab('freq', this)">Fréquence</button>
+          <button class="tab" onclick="switchTab('dist', this)">Distribution</button>
+          <button class="tab" onclick="switchTab('chars', this)">Caractères</button>
+        </div>
+
+        <div class="tab-content active" id="tab-freq">
+          <div class="card-label">Top 8 mots fréquents</div>
+          <div class="freq-list" id="freqList">
+            <div class="empty-state"><span class="icon">📝</span>En attente de texte…</div>
+          </div>
+        </div>
+
+        <div class="tab-content" id="tab-dist">
+          <div class="card-label">Longueur des phrases (mots)</div>
+          <div class="dist-bars" id="distBars"></div>
+          <div class="dist-bar-label">
+            <span class="dist-bar-ltext">Court</span>
+            <span class="dist-bar-ltext" id="distMax">—</span>
+            <span class="dist-bar-ltext">Long</span>
+          </div>
+          <div style="margin-top:12px;display:flex;flex-wrap:wrap;gap:8px;" id="sentenceList"></div>
+        </div>
+
+        <div class="tab-content" id="tab-chars">
+          <div class="card-label">Répartition des caractères</div>
+          <div id="charStats">
+            <div class="empty-state"><span class="icon">🔤</span>En attente de texte…</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const STOPWORDS = new Set(['le','la','les','de','du','des','un','une','et','en','à','au','aux','est','son','sa','ses','que','qui','il','elle','ils','elles','je','tu','nous','vous','on','ce','se','me','te','y','si','ne','pas','par','sur','dans','avec','pour','mais','ou','donc','or','ni','car','plus','tout','bien','comme','être','avoir','faire','voir','aller','the','a','an','is','are','was','were','in','of','to','for','and','or','but','with','at','by','from','this','that','it','he','she','they','we','you','i','my','your','his','her','its','our','their']);
+
+let state = { text: '', highlight: 'freq', topWords: [] };
+
+const POSITIVE_WORDS = ['bon','bien','excellent','magnifique','beau','super','parfait','réussi','succès','positif','heureux','joie','amour','merveilleux','fantastique','great','good','excellent','beautiful','amazing','love','happy','joy','success','wonderful','fantastic','best','perfect'];
+const NEGATIVE_WORDS = ['mauvais','mal','terrible','horrible','triste','peur','problème','échec','négatif','difficile','douleur','souffrance','mort','bad','terrible','horrible','sad','fear','problem','failure','negative','difficult','pain','suffering','death','worst','awful'];
+
+function analyze() {
+  const text = document.getElementById('textInput').value;
+  state.text = text;
+
+  // Basic counts
+  const chars = text.length;
+  const charsNoSpace = text.replace(/\s/g, '').length;
+  document.getElementById('charCount').innerHTML = `<span>${chars}</span>`;
+  document.getElementById('charNoSpace').innerHTML = `<span>${charsNoSpace}</span>`;
+
+  const words = text.match(/\b\w+\b/g) || [];
+  const sentences = text.match(/[^.!?]+[.!?]+/g) || (text.trim() ? [text.trim()] : []);
+  const paragraphs = text.split(/\n\s*\n/).filter(p => p.trim().length > 0);
+
+  const wordCount = words.length;
+  const sentCount = sentences.length;
+  const avgSentLen = sentCount > 0 ? (wordCount / sentCount).toFixed(1) : 0;
+  const avgWordLen = wordCount > 0 ? (charsNoSpace / wordCount).toFixed(1) : 0;
+  const uniqueWords = new Set(words.map(w => w.toLowerCase())).size;
+  const readTime = wordCount > 0 ? formatReadTime(wordCount) : '0s';
+
+  setStatValue('statWords', wordCount);
+  setStatValue('statSentences', sentCount);
+  setStatValue('statAvgSentLen', avgSentLen);
+  setStatValue('statAvgWordLen', avgWordLen);
+  setStatValue('statParagraphs', paragraphs.length || (text.trim() ? 1 : 0));
+  setStatValue('statUniqueWords', uniqueWords);
+  document.getElementById('statReadTime').textContent = readTime;
+
+  // Complexity
+  updateComplexity(wordCount, avgWordLen, avgSentLen, uniqueWords);
+
+  // Freq
+  const freq = getWordFreq(words);
+  state.topWords = freq.slice(0, 8);
+  renderFreq(state.topWords);
+
+  // Distribution
+  renderDistribution(sentences);
+
+  // Char stats
+  renderCharStats(text, chars);
+
+  // Flesch
+  const flesch = calcFlesch(text, words, sentences);
+  updateArc(flesch);
+
+  // Sentiment
+  updateSentiment(words);
+
+  // Highlight
+  applyHighlight();
+}
+
+function setStatValue(id, val) {
+  const el = document.getElementById(id);
+  el.textContent = val;
+  el.classList.remove('updated');
+  void el.offsetWidth;
+  el.classList.add('updated');
+}
+
+function formatReadTime(words) {
+  const secs = Math.round(words / 3.5);
+  if (secs < 60) return secs + 's';
+  return Math.floor(secs/60) + 'min ' + (secs%60) + 's';
+}
+
+function getWordFreq(words) {
+  const freq = {};
+  for (const w of words) {
+    const lw = w.toLowerCase();
+    if (lw.length < 2 || STOPWORDS.has(lw)) continue;
+    freq[lw] = (freq[lw] || 0) + 1;
+  }
+  return Object.entries(freq).sort((a,b) => b[1]-a[1]);
+}
+
+function renderFreq(topWords) {
+  const list = document.getElementById('freqList');
+  if (topWords.length === 0) {
+    list.innerHTML = '<div class="empty-state"><span class="icon">📝</span>En attente de texte…</div>';
+    return;
+  }
+  const max = topWords[0][1];
+  list.innerHTML = topWords.map(([word, count], i) => `
+    <div class="freq-item">
+      <span class="freq-rank">#${i+1}</span>
+      <span class="freq-word">${word}</span>
+      <div class="freq-bar-track">
+        <div class="freq-bar" style="width:${(count/max*100).toFixed(1)}%"></div>
+      </div>
+      <span class="freq-count">${count}</span>
+    </div>
+  `).join('');
+}
+
+function renderDistribution(sentences) {
+  const bars = document.getElementById('distBars');
+  const sentList = document.getElementById('sentenceList');
+  if (sentences.length === 0) {
+    bars.innerHTML = '';
+    sentList.innerHTML = '';
+    document.getElementById('distMax').textContent = '—';
+    return;
+  }
+  const lengths = sentences.map(s => (s.match(/\b\w+\b/g) || []).length);
+  const maxLen = Math.max(...lengths);
+  const minLen = Math.min(...lengths);
+  document.getElementById('distMax').textContent = `max: ${maxLen}`;
+
+  // Group into buckets
+  const buckets = 10;
+  const range = maxLen - minLen || 1;
+  const counts = new Array(buckets).fill(0);
+  lengths.forEach(l => {
+    const idx = Math.min(buckets-1, Math.floor((l - minLen) / range * buckets));
+    counts[idx]++;
+  });
+  const maxCount = Math.max(...counts, 1);
+  bars.innerHTML = counts.map((c, i) => `
+    <div class="dist-bar" style="height:${Math.max(4,(c/maxCount*56)).toFixed(0)}px" title="${c} phrase(s)"></div>
+  `).join('');
+
+  // Sentence chips
+  sentList.innerHTML = sentences.slice(0, 5).map(s => {
+    const wc = (s.match(/\b\w+\b/g)||[]).length;
+    const color = wc < 8 ? 'var(--green)' : wc < 20 ? 'var(--accent)' : 'var(--red)';
+    return `<span style="font-family:'JetBrains Mono',monospace;font-size:10px;padding:3px 10px;border-radius:6px;border:1px solid ${color}44;color:${color};background:${color}11">${wc} mots</span>`;
+  }).join('');
+}
+
+function renderCharStats(text, total) {
+  const el = document.getElementById('charStats');
+  if (!text.trim()) {
+    el.innerHTML = '<div class="empty-state"><span class="icon">🔤</span>En attente de texte…</div>';
+    return;
+  }
+  const letters = (text.match(/[a-zA-ZÀ-ÿ]/g)||[]).length;
+  const digits = (text.match(/\d/g)||[]).length;
+  const spaces = (text.match(/\s/g)||[]).length;
+  const punct = (text.match(/[.,!?;:'"()\-–—]/g)||[]).length;
+  const upper = (text.match(/[A-ZÀÁÂÃÄÅÆÇÈÉÊË]/g)||[]).length;
+  const lower = (text.match(/[a-zàáâãäåæçèéêëìíîïðñòóôõöùúûüýþÿ]/g)||[]).length;
+
+  const items = [
+    { label: 'Lettres', val: letters, color: 'var(--accent)' },
+    { label: 'Maj.', val: upper, color: '#60a5fa' },
+    { label: 'Min.', val: lower, color: 'var(--text)' },
+    { label: 'Chiffres', val: digits, color: 'var(--yellow)' },
+    { label: 'Espaces', val: spaces, color: 'var(--muted)' },
+    { label: 'Ponctuation', val: punct, color: 'var(--pink)' },
+  ];
+  el.innerHTML = items.map(item => `
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+      <span style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted);min-width:90px">${item.label}</span>
+      <div style="flex:1;height:4px;background:rgba(255,255,255,0.06);border-radius:100px;overflow:hidden;">
+        <div style="height:100%;border-radius:100px;background:${item.color};width:${total > 0 ? (item.val/total*100).toFixed(1) : 0}%;transition:width 0.5s ease;"></div>
+      </div>
+      <span style="font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;color:${item.color};min-width:28px;text-align:right">${item.val}</span>
+    </div>
+  `).join('');
+}
+
+function calcFlesch(text, words, sentences) {
+  if (words.length === 0) return 0;
+  const syllables = words.reduce((s, w) => s + countSyllables(w), 0);
+  const sentCount = Math.max(1, sentences.length);
+  const score = 206.835 - 1.015*(words.length/sentCount) - 84.6*(syllables/words.length);
+  return Math.max(0, Math.min(100, Math.round(score)));
+}
+
+function countSyllables(word) {
+  word = word.toLowerCase();
+  if (word.length <= 3) return 1;
+  word = word.replace(/(?:[^laeiouy]es|ed|[^laeiouy]e)$/, '');
+  word = word.replace(/^y/, '');
+  const m = word.match(/[aeiouy]{1,2}/g);
+  return m ? m.length : 1;
+}
+
+function updateArc(score) {
+  const arc = document.getElementById('arcFill');
+  const txt = document.getElementById('arcScore');
+  const total = 188.5;
+  const offset = total - (score / 100) * total;
+  arc.style.strokeDashoffset = offset;
+
+  let color;
+  if (score >= 70) color = 'var(--green)';
+  else if (score >= 50) color = 'var(--yellow)';
+  else color = 'var(--red)';
+  arc.style.stroke = color;
+  txt.style.color = color;
+  txt.textContent = state.text.trim() ? score : '—';
+}
+
+function updateComplexity(wordCount, avgWordLen, avgSentLen, unique) {
+  if (wordCount === 0) {
+    document.getElementById('complexityBadge').textContent = '—';
+    document.getElementById('complexityDesc').textContent = 'Saisissez du texte pour obtenir une analyse.';
+    const dots = document.querySelectorAll('.complexity-dot');
+    dots.forEach(d => { d.style.background = ''; d.style.opacity = '0.1'; d.classList.remove('active'); });
+    return;
+  }
+  const score = Math.min(5, Math.round(
+    (parseFloat(avgWordLen) - 3) * 0.6 +
+    (parseFloat(avgSentLen) - 8) * 0.15 +
+    (unique / wordCount) * 3
+  ));
+  const level = Math.max(1, Math.min(5, score));
+  const levels = [
+    { label: 'Très simple', color: '#34d399', desc: 'Texte très accessible, vocabulaire basique, phrases courtes.' },
+    { label: 'Simple', color: '#86efac', desc: 'Langage clair, idéal pour un large public.' },
+    { label: 'Modéré', color: '#fbbf24', desc: 'Complexité moyenne, vocabulaire varié.' },
+    { label: 'Avancé', color: '#f97316', desc: 'Texte élaboré, nécessite une bonne maîtrise linguistique.' },
+    { label: 'Expert', color: '#f87171', desc: 'Très complexe, densité lexicale et syntaxique élevée.' },
+  ];
+  const l = levels[level - 1];
+  const badge = document.getElementById('complexityBadge');
+  badge.textContent = l.label;
+  badge.style.color = l.color;
+  badge.style.background = l.color + '18';
+  badge.style.border = `1px solid ${l.color}44`;
+  document.getElementById('complexityDesc').textContent = l.desc;
+  const dots = document.querySelectorAll('.complexity-dot');
+  dots.forEach((d, i) => {
+    const active = i < level;
+    d.style.background = active ? l.color : '';
+    d.style.opacity = active ? '1' : '0.1';
+    d.classList.toggle('active', active);
+  });
+}
+
+function updateSentiment(words) {
+  let score = 0;
+  for (const w of words) {
+    const lw = w.toLowerCase();
+    if (POSITIVE_WORDS.includes(lw)) score += 1;
+    if (NEGATIVE_WORDS.includes(lw)) score -= 1;
+  }
+  const norm = Math.max(-1, Math.min(1, score / Math.max(1, words.length / 10)));
+  const pct = ((norm + 1) / 2 * 100).toFixed(0);
+  document.getElementById('sentimentNeedle').style.left = pct + '%';
+  let label = 'Neutre';
+  if (norm > 0.2) label = '😊 Positif';
+  else if (norm < -0.2) label = '😔 Négatif';
+  document.getElementById('sentimentLabel').textContent = words.length > 0 ? label : '—';
+}
+
+function applyHighlight() {
+  const textarea = document.getElementById('textInput');
+  const text = textarea.value;
+  if (state.highlight === 'none' || !text) return;
+
+  // We just change border color to indicate mode (actual text coloring via CSS classes on rendered view)
+  if (state.highlight === 'freq' && state.topWords.length > 0) {
+    textarea.style.borderColor = 'rgba(167,139,250,0.4)';
+  } else if (state.highlight === 'long') {
+    textarea.style.borderColor = 'rgba(96,165,250,0.4)';
+  }
+}
+
+function setHighlight(mode) {
+  state.highlight = mode;
+  document.querySelectorAll('.hl-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('hl-' + mode).classList.add('active');
+  const textarea = document.getElementById('textInput');
+  if (mode === 'none') textarea.style.borderColor = '';
+  else applyHighlight();
+}
+
+function switchTab(name, btn) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('tab-' + name).classList.add('active');
+}
+
+function loadSample() {
+  const sample = `L'intelligence artificielle (IA) représente l'une des avancées technologiques les plus significatives du XXIe siècle. Elle transforme profondément notre façon de travailler, de communiquer et d'appréhender le monde qui nous entoure.
+
+Les systèmes d'apprentissage automatique permettent aujourd'hui aux machines d'analyser des quantités massives de données, d'identifier des tendances complexes et de prendre des décisions avec une précision remarquable. Ces capacités ouvrent des perspectives fascinantes dans des domaines aussi variés que la médecine, l'éducation, la finance et la recherche scientifique.
+
+Cependant, cette révolution technologique soulève également des questions fondamentales sur l'éthique, la vie privée et l'avenir du travail humain. Il est essentiel que nous développions ces technologies de manière responsable, en veillant à ce qu'elles servent le bien commun et respectent les valeurs humaines fondamentales.`;
+  document.getElementById('textInput').value = sample;
+  analyze();
+  showToast('📄 Exemple chargé !');
+}
+
+function clearText() {
+  document.getElementById('textInput').value = '';
+  analyze();
+  showToast('🗑️ Texte effacé');
+}
+
+let toastT;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastT);
+  toastT = setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// Init
+analyze();
+</script>
+</body>
+</html>
